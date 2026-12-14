@@ -1,8 +1,10 @@
 // BankApp CI/CD pipeline.
 //
-//  Checkout -> Set version -> Build and test (JaCoCo) -> SonarQube + quality gate
+//  Checkout -> Set version -> Build and test (JaCoCo) -> OWASP Dependency-Check
+//  -> SonarQube + quality gate
 //  -> Publish jar to Nexus -> Build image (Ansible) -> Deploy to stage (Ansible)
-//  -> Smoke test stage -> Approval -> Deploy to prod (Ansible) -> Check prod
+//  -> Smoke test stage -> OWASP ZAP scan of stage -> Approval
+//  -> Deploy to prod (Ansible) -> Check prod
 //
 // Jenkins builds and tests the code. Everything that touches a server (building
 // the image, deploying) is done by Ansible on the Ansible server, started
@@ -60,6 +62,23 @@ pipeline {
       }
     }
 
+    stage('OWASP Dependency-Check') {
+      steps {
+        // Checks every library in pom.xml against the NVD vulnerability
+        // database. The build fails on any vulnerability with a CVSS score of
+        // 7 or more (set in pom.xml), unless it is an approved exception in
+        // security/dependency-check-suppressions.xml.
+        withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
+          sh '$MVN dependency-check:check -Dnvd.api.key=$NVD_API_KEY'
+        }
+      }
+      post {
+        always {
+          archiveArtifacts allowEmptyArchive: true, artifacts: 'target/dependency-check-report.*'
+        }
+      }
+    }
+
     stage('SonarQube analysis and quality gate') {
       steps {
         // Sends the code and coverage to SonarQube and waits for the quality
@@ -109,6 +128,16 @@ pipeline {
         always {
           junit allowEmptyResults: true, testResults: 'smoke-test-results.xml'
         }
+      }
+    }
+
+    stage('OWASP ZAP scan of stage') {
+      steps {
+        // ZAP baseline scan: visits the stage site like an attacker would and
+        // reports security issues such as missing headers or unsafe cookies.
+        // Runs on the Ansible server, which has Docker. -I reports warnings
+        // without failing the build; failures still fail it.
+        sh 'bash ci/run-on-ansible.sh "docker run --rm ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t $STAGE_APP_URL -I"'
       }
     }
 
