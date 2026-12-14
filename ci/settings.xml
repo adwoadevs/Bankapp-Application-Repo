@@ -1,17 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Maven settings for the Jenkins build.
-  Load into Jenkins via "Managed files" (Config File Provider plugin) with
-  id "nexus-maven-settings".
+  Maven settings for the Jenkins build: the Nexus login used to upload the jar.
+  The pipeline runs Maven with -s ci/settings.xml.
 
-  Credentials come from the NX_USER / NX_PASS environment variables, which the
-  Jenkinsfile binds from the 'nexus-cred' credential (withCredentials) around
-  every mvn invocation. Do NOT commit real passwords here.
+  The username and password come from the NX_USER and NX_PASS environment
+  variables, which the Jenkinsfile fills from the 'nexus-cred' Jenkins
+  credential, only for the publish step. No passwords are stored in this file.
 
-  Server ids:
-    nexus            - the mirror below (dependency downloads)
-    nexus-releases   - distributionManagement release repo  (pom.xml)
-    nexus-snapshots  - distributionManagement snapshot repo (pom.xml)
+  Server id nexus-releases matches the release repository in pom.xml.
+  Dependencies are downloaded from Maven Central; Nexus only stores the
+  BankApp's own releases.
 -->
 <settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -19,28 +17,9 @@
 
   <servers>
     <server>
-      <id>nexus</id>
-      <username>${env.NX_USER}</username>
-      <password>${env.NX_PASS}</password>
-    </server>
-    <server>
       <id>nexus-releases</id>
       <username>${env.NX_USER}</username>
       <password>${env.NX_PASS}</password>
     </server>
-    <server>
-      <id>nexus-snapshots</id>
-      <username>${env.NX_USER}</username>
-      <password>${env.NX_PASS}</password>
-    </server>
   </servers>
-
-  <mirrors>
-    <mirror>
-      <id>nexus</id>
-      <name>Nexus Public Mirror</name>
-      <url>https://nexus.everythingops.io/repository/maven-public/</url>
-      <mirrorOf>*</mirrorOf>
-    </mirror>
-  </mirrors>
 </settings>

@@ -48,9 +48,9 @@
             **/dto/**,
             **/entity/**
         </sonar.coverage.exclusions>
-
-        <!-- Nexus - override from settings.xml / Jenkins if your hostname differs -->
-        <nexus.url>https://nexus.everythingops.io</nexus.url>
+  
+        <!-- Set by the pipeline with -Dnexus.url=$NEXUS_URL (your Nexus's address, from Terraform) -->
+        <nexus.url>http://localhost:8081</nexus.url>
     </properties>
 
     <dependencyManagement>
