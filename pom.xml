@@ -55,12 +55,6 @@
 
     <dependencyManagement>
         <dependencies>
-            <!-- Security fix: newer swagger-ui (fixes DOMPurify CVEs) -->
-            <dependency>
-                <groupId>org.webjars</groupId>
-                <artifactId>swagger-ui</artifactId>
-                <version>5.36.0</version>
-            </dependency>
         </dependencies>
     </dependencyManagement>
     <dependencies>
@@ -81,10 +75,12 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- OpenAPI / Swagger UI -->
+        <!-- OpenAPI description (JSON at /v3/api-docs). Swagger UI is not
+             included: its bundled DOMPurify has CVE-2026-144292 (CVSS 10)
+             and no fixed Swagger UI release exists yet. -->
         <dependency>
             <groupId>org.springdoc</groupId>
-            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
             <version>${springdoc.version}</version>
         </dependency>
 
