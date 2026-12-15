@@ -1,6 +1,7 @@
 // BankApp CI/CD pipeline.
 //
-//  Checkout -> Set version -> Build and test (JaCoCo) -> OWASP Dependency-Check
+//  Checkout -> Secret scan (gitleaks) -> Set version -> Build and test (JaCoCo)
+//  -> OWASP Dependency-Check
 //  -> SonarQube + quality gate
 //  -> Publish jar to Nexus -> Build image (Ansible) -> Deploy to stage (Ansible)
 //  -> Smoke test stage -> OWASP ZAP scan of stage -> Approval
@@ -39,6 +40,20 @@ pipeline {
   }
 
   stages {
+    stage('Secret scan') {
+      steps {
+        // Scans the whole Git history for committed secrets (passwords, keys,
+        // tokens) with gitleaks. Runs first: if a secret is found, nothing is
+        // built or published. Findings are redacted in the log.
+        sh 'gitleaks git . --redact --verbose --report-format json --report-path gitleaks-report.json'
+      }
+      post {
+        always {
+          archiveArtifacts allowEmptyArchive: true, artifacts: 'gitleaks-report.json'
+        }
+      }
+    }
+
     stage('Set version') {
       steps {
         // Every build gets its own version, e.g. 1.0.12. Nexus does not allow
