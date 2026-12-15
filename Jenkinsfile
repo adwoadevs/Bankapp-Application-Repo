@@ -101,6 +101,12 @@ pipeline {
     }
 
     stage('SonarQube analysis and quality gate') {
+       environment {
+        // SonarQube 13 needs the scanner to run on Java 21. The app is still
+        // compiled with Java 17 in "Build and test"; this only changes the
+        // Java that runs the analysis.
+        JAVA_HOME = '/usr/lib/jvm/jre-21-openjdk'
+      }
       steps {
         // Sends the code and coverage to SonarQube and waits for the quality
         // gate. The build fails if the gate fails.
