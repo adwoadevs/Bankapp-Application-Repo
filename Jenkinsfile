@@ -78,6 +78,12 @@ pipeline {
     }
 
     stage('OWASP Dependency-Check') {
+      environment {
+        // The first run downloads the full NVD database (about 450,000
+        // records). The default Maven heap ran out of memory doing that.
+        // 1.5 GB fits the Jenkins server (3.5 GB total, no swap).
+        MAVEN_OPTS = '-Xmx1536m'
+      }
       steps {
         // Checks every library in pom.xml against the NVD vulnerability
         // database. The build fails on any vulnerability with a CVSS score of
